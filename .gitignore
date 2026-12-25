@@ -22,3 +22,7 @@ speech-library.pack
 *.dSYM
 __pycache__
 .DS_Store
+
+# addon loader is built by build.sh, not committed (keep LICENSE.txt)
+/nvda/addon/loader/tahoe.exe
+/nvda/addon/loader/guest/

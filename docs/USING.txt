@@ -1,7 +1,7 @@
 Tahoe speech loader
 ===================
 
-Runs the original, unmodified macOS Tahoe speech engines (26.7.3 or 26.7.5) on Mac, Windows,
+Runs the original, unmodified macOS Tahoe speech engines (26.7.5) on Mac, Windows,
 Linux and Android.
 
 What you need, kept side by side:

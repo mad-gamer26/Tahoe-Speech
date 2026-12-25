@@ -50,7 +50,7 @@ You need a C compiler, cmake, python3 and curl. The first build also downloads a
 ## How it works
 
 - **Loader** (`loader`): loads Mac programs and Apple's shared library into memory, and answers the calls they make to the macOS kernel. It is written in C.
-- **Direct running:** on Intel and AMD computers with Windows or Linux, Apple's code runs directly on the processor. This needs AVX2, FMA and BMI, and macOS 26.7.3 or 26.7.5. `native.*.sites` lists the addresses that need care in those two builds; `tools` makes that list for other builds.
+- **Direct running:** on Intel and AMD computers with Windows or Linux, Apple's code runs directly on the processor. This needs AVX2, FMA and BMI, and macOS 26.7.5. `native.*.sites` lists the addresses that need care in that build; `tools` makes that list for other builds.
 - **Translation:** everywhere else the code goes through the [Unicorn Engine](https://www.unicorn-engine.org). `loader/unicorn-avx` adds AVX, AVX2, FMA and F16C to it.
 - **Guest program** (`loader/guest`): runs inside the loader and asks Apple's engines to speak.
 - **Folder maker** (`maker`): takes the speech files out of Apple's installer.
