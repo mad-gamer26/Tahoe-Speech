@@ -1,0 +1,392 @@
+{
+"presets": {
+"Eddy": [
+69,
+92,
+34,
+50,
+0,
+0
+],
+"Flo": [
+89,
+95,
+35,
+56,
+0,
+40
+],
+"Grandma": [
+68,
+90,
+30,
+45,
+3,
+40
+],
+"Grandpa": [
+61,
+90,
+44,
+30,
+18,
+20
+],
+"Jacques": [
+69,
+92,
+30,
+50,
+0,
+0
+],
+"Reed": [
+65,
+92,
+30,
+50,
+0,
+0
+],
+"Rocko": [
+56,
+93,
+47,
+86,
+0,
+0
+],
+"Sandy": [
+93,
+95,
+30,
+22,
+0,
+50
+],
+"Shelley": [
+81,
+95,
+30,
+50,
+0,
+50
+]
+},
+"voices": {
+"eloquence": {
+"de-DE": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"en-GB": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"en-US": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"es-ES": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"es-MX": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"fi-FI": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"fr-CA": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"fr-FR": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Jacques",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"it-IT": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"ja-JP": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"ko-KR": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"pt-BR": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"zh-CN": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+],
+"zh-TW": [
+"Eddy",
+"Flo",
+"Grandma",
+"Grandpa",
+"Reed",
+"Rocko",
+"Sandy",
+"Shelley"
+]
+},
+"macintalk": {
+"en-US": [
+"Albert",
+"BadNews",
+"Bahh",
+"Bells",
+"Boing",
+"Bubbles",
+"Cellos",
+"Deranged",
+"Fred",
+"GoodNews",
+"Hysterical",
+"Junior",
+"Kathy",
+"Organ",
+"Princess",
+"Ralph",
+"Trinoids",
+"Whisper",
+"Zarvox"
+]
+},
+"vocalizer": {
+"ar-001": [
+"Maged"
+],
+"bg-BG": [
+"Daria"
+],
+"bn-IN": [
+"Paya"
+],
+"ca-ES": [
+"Montserrat"
+],
+"cs-CZ": [
+"Zuzana"
+],
+"da-DK": [
+"Sara"
+],
+"de-DE": [
+"Anna"
+],
+"el-GR": [
+"Melina"
+],
+"en-AU": [
+"Karen"
+],
+"en-GB": [
+"Daniel"
+],
+"en-IE": [
+"Moira"
+],
+"en-IN": [
+"Rishi"
+],
+"en-US": [
+"Samantha"
+],
+"en-ZA": [
+"Tessa"
+],
+"es-ES": [
+"Monica"
+],
+"es-MX": [
+"Paulina"
+],
+"fi-FI": [
+"Satu"
+],
+"fr-CA": [
+"Amelie"
+],
+"fr-FR": [
+"Thomas"
+],
+"he-IL": [
+"Carmit"
+],
+"hi-IN": [
+"Lekha"
+],
+"hr-HR": [
+"Lana"
+],
+"hu-HU": [
+"Mariska"
+],
+"id-ID": [
+"Damayanti"
+],
+"it-IT": [
+"Alice"
+],
+"ja-JP": [
+"Kyoko"
+],
+"kn-IN": [
+"Alpana"
+],
+"ko-KR": [
+"Yuna"
+],
+"ms-MY": [
+"Amira"
+],
+"nb-NO": [
+"Nora"
+],
+"nl-BE": [
+"Ellen"
+],
+"nl-NL": [
+"Xander"
+],
+"pl-PL": [
+"Zosia"
+],
+"pt-BR": [
+"Luciana"
+],
+"pt-PT": [
+"Joana"
+],
+"ro-RO": [
+"Ioana"
+],
+"ru-RU": [
+"Milena"
+],
+"sk-SK": [
+"Laura"
+],
+"sl-SI": [
+"Tina"
+],
+"sv-SE": [
+"Alva"
+],
+"ta-IN": [
+"Vani"
+],
+"te-IN": [
+"Geeta"
+],
+"th-TH": [
+"Kanya"
+],
+"tr-TR": [
+"Yelda"
+],
+"uk-UA": [
+"Lesya"
+],
+"vi-VN": [
+"Linh"
+],
+"zh-CN": [
+"Tingting"
+],
+"zh-HK": [
+"Sinji"
+],
+"zh-TW": [
+"Meijia"
+]
+}
+}
+}

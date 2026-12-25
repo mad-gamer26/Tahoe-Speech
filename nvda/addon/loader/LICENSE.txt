@@ -1,0 +1,2 @@
+tahoe.exe contains the Unicorn Engine (https://www.unicorn-engine.org), version 2.1.4 with changes, under the
+GNU General Public License, version 2 (GPL-2.0.txt). Source code: https://github.com/mad-gamer26/Tahoe-Speech

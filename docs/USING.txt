@@ -1,0 +1,93 @@
+Tahoe speech loader
+===================
+
+Runs the original, unmodified macOS Tahoe speech engines (26.7.3 or 26.7.5) on Mac, Windows,
+Linux and Android.
+
+What you need, kept side by side:
+  ready            this folder, with the programs
+  original         Apple's files, unchanged. maker/make-tahoe-folder.sh makes them from
+                   Apple's installer (about 1.2 GB); or set TAHOE_ROOT to where the folder is
+
+The NVDA add-on brings its own copy of the program. It only needs Apple's files,
+as a folder called Tahoe in NVDA's configuration folder.
+
+Android: install TahoeSpeech.apk (Android 8 or newer, 64-bit ARM). Make Tahoe.zip with
+"make-tahoe-folder.sh --zip", copy it to the phone, open Tahoe Speech and choose
+"Import Tahoe.zip", or "Import from link" if it is on the web. Then pick Tahoe Speech in Android's text-to-speech settings.
+
+Which program to run:
+  tahoe-mac           Apple Silicon and Intel Macs
+  tahoe.exe           Windows
+  tahoe-linux-x64     Linux on Intel or AMD
+  tahoe-linux-arm64   Linux on ARM
+
+Commands (use the program name for your system):
+  tahoe-mac voices
+      Lists every voice: name, language, family.
+
+  tahoe-mac speak "Reed" hello.wav "Hello there."
+      Speaks into a sound file. Add the language or family to pick between
+      voices with the same name, for example "Reed en-GB".
+      Without a language you get American English when there is one.
+
+  tahoe-mac speak "Samantha" fast.wav "Hello there." rate=200
+      Settings go at the end. Each family has its own scale:
+        eloquence   rate 0 to 250, pitch 0 to 100, volume 0 to 100
+        macintalk   rate in words a minute, pitch as a note number such as 60,
+                    volume 0 to 2 (1 is normal)
+        vocalizer   rate 50 to 400 percent, pitch 50 to 200 percent, volume 0 to 100
+        siri        rate, pitch and volume multiply the normal value, so 1 is normal
+
+        More settings, for the families that have them:
+        eloquence   inflection, head, roughness and breathiness 0 to 100,
+                    boost (percent of the rate, 100 is normal), and hq, phrases,
+                    abbreviations and community, each 0 or 1
+        macintalk   range (percent, 100 is normal)
+        vocalizer   timbre (percent, 100 is normal), pause (between sentences)
+        every one   ultralow, low, mid and high: equalizer, -20 to 20 decibels
+
+  tahoe-mac catalog
+      Lists every voice and pronunciation dictionary Apple offers for download.
+      Each line starts with its name for the commands below, and ends with
+      whether you have it. "catalog new" asks Apple for a fresh list.
+
+  tahoe-mac download macintalk.en-US.Vicki.enhanced
+      Downloads one or more voices from Apple, checks them and adds them to the
+      voice list. The language's pronunciation dictionary comes along with the
+      first voice. Downloads go in the folder "voices", beside "ready".
+
+  tahoe-mac remove macintalk.en-US.Vicki.enhanced
+      Deletes a download.
+
+  tahoe-mac serve
+      For other programs. Voices stay loaded, so replies are quicker.
+      Send lines: VOICE, tab, settings (comma separated, may be empty), tab,
+      output file or - , tab, text.
+      Each reply is "ok RATE SAMPLES" or "error REASON". With - as the output,
+      the samples follow the ok line as 32-bit floating point. Send "quit" to end.
+      With + as the output, sound arrives while it is being made: lines of
+      "chunk RATE COUNT", each followed by COUNT 16-bit samples, then
+      "ok RATE TOTAL". Send the line "stop", or just the next text, to cut the
+      current text short; it then ends with "stopped" in place of "ok".
+
+Pronunciation:
+  Apple's own pronunciation rules are used for every voice, as on a Mac.
+
+Siri voices:
+  None are included; download the ones you want. The neural and natural kinds are
+  left out: they are far too slow, and Intel Macs do not offer them either. Where
+  Apple's code is translated (Macs, ARM computers, phones), Siri voices take several
+  seconds to start.
+
+Speed:
+  On Intel and AMD computers with Windows or Linux, Apple's code runs directly
+  on the processor. That needs AVX2, FMA and BMI, which most have had since
+  about 2013 to 2015. Everywhere else, including all Macs, the code is
+  translated, which is slower but sounds the same. To force translation, set
+  TAHOE_CPU=emulate. Keep the "guest" folder beside the program.
+
+The files in "original" belong to Apple. Do not pass them on.
+
+The programs contain the Unicorn Engine and are free software under the GNU General Public License,
+version 2 (file LICENSE). Source code: https://github.com/mad-gamer26/Tahoe-Speech

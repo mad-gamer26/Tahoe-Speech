@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tahoe Speech</title></head><body>
+<h1>Tahoe Speech</h1>
+<p>The voices of a Mac with macOS Tahoe, in NVDA: Eloquence, Vocalizer, MacinTalk and Siri. Apple's own speech engines run on your computer, unchanged.</p>
+<h2>Before you start: Apple's files</h2>
+<p>The add-on holds everything except Apple's files, which it is not allowed to include. You add those once:</p>
+<ol>
+<li>Get the file <strong>Tahoe.zip</strong>. See "Making the Tahoe folder" below.</li>
+<li>In NVDA's settings, open the Tahoe Speech category, press "Import Tahoe.zip" and choose the file. If the file is on the web, press "Import from link" instead and enter a direct link to it. NVDA says how far it is. You can close the settings meanwhile.</li>
+<li>Press NVDA+Control+S and choose Tahoe Speech. After that you no longer need the zip file.</li>
+</ol>
+<p>Use only a file or link you trust: the file holds programs that will run on your computer.</p>
+<p>You can also copy the Tahoe folder (about 1.2 GB) into NVDA's configuration folder yourself, and restart NVDA. The button "Open configuration folder" takes you there.</p>
+<p>Until the folder is there, Tahoe Speech is not in the list of synthesizers, and the Tahoe Speech category in NVDA's settings tells you what is missing.</p>
+<h2>What you get</h2>
+<p>The same 180 voices that VoiceOver has on a brand-new Mac: 112 Eloquence, 49 Vocalizer and 19 MacinTalk voices. Choose between them with Speech family, Language and Voice in NVDA's speech settings.</p>
+<p>More voices, such as the enhanced, premium and Siri ones, can be downloaded from Apple in the Tahoe Speech category of NVDA's settings. They are kept in the folder TahoeVoices in NVDA's configuration folder.</p>
+<h2>Making the Tahoe folder</h2>
+<p>This needs a Mac, once, with about 45 GB of free space. Apple's own installer for macOS Tahoe holds the files.</p>
+<ol>
+<li>Open Terminal on the Mac, and go to the folder with the script make-tahoe-folder.sh.</li>
+<li>Type <code>./make-tahoe-folder.sh --zip</code> and press Return. It downloads the installer from Apple (18 GB) and takes out the speech files. If you already have InstallAssistant.pkg, put its name after the script's name. If you already have a complete Tahoe folder of about 6 GB, put that folder's name there instead, and you get the small one from it.</li>
+<li>Copy the finished Tahoe.zip to your Windows computer.</li>
+</ol>
+<h2>Good to know</h2>
+<ul>
+<li>Speech is fastest with the files of macOS Tahoe 26.7.3 or 26.7.5. Those of other Tahoe versions may work, but much slower.</li>
+<li>The computer needs a 64-bit Intel or AMD processor, from about 2015 or newer. On others the voices respond more slowly.</li>
+<li>If you use the option that copies your NVDA settings to the sign-in screen, or make a portable copy with your settings, the Tahoe folder is copied as well. That takes a while and another 1.2 GB each time.</li>
+</ul>
+</body></html>

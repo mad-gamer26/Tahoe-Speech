@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="speech.tahoe" android:versionCode="5" android:versionName="1.4">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <application android:label="@string/app" android:icon="@android:drawable/ic_btn_speak_now" android:extractNativeLibs="true" android:allowBackup="false" android:defaultToDeviceProtectedStorage="true" android:directBootAware="true" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.DeviceDefault.Settings">
+    <service android:name=".TahoeService" android:label="@string/app" android:exported="true" android:directBootAware="true">
+      <intent-filter><action android:name="android.intent.action.TTS_SERVICE"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+      <meta-data android:name="android.speech.tts" android:resource="@xml/engine"/>
+    </service>
+    <activity android:name=".SettingsActivity" android:label="@string/app" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <activity android:name=".DownloadsActivity" android:label="Download voices" android:exported="false"/>
+    <activity android:name=".CheckActivity" android:theme="@android:style/Theme.NoDisplay" android:exported="true">
+      <intent-filter><action android:name="android.speech.tts.engine.CHECK_TTS_DATA"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+      <intent-filter><action android:name="android.speech.tts.engine.GET_SAMPLE_TEXT"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

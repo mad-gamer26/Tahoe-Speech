@@ -1,0 +1,24 @@
+# Apple's files never belong here
+/original
+/Tahoe
+/Tahoe work files
+*.zip
+*.pkg
+*.dmg
+dyld_shared_cache*
+speech-library.pack
+/tools/sites.txt
+# downloads, results and keys
+/voices
+/build
+/ready
+/maker/pack
+/maker/imagepatch
+/loader/tahoe
+*.jks
+*.keystore
+*.nvda-addon
+*.apk
+*.dSYM
+__pycache__
+.DS_Store

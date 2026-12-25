@@ -1,0 +1,10 @@
+// swift-interface-format-version: 1.0
+// swift-module-flags: -target x86_64-apple-macos26.0 -enable-library-evolution -module-name TextToSpeech
+import Swift
+import Foundation
+@_hasMissingDesignatedInitializers public class CoreSynthesizer {
+  public struct Voice : Swift.Codable {
+    public func encode(to encoder: any Swift.Encoder) throws
+    public init(from decoder: any Swift.Decoder) throws
+  }
+}
