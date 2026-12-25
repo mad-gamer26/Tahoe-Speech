@@ -14,8 +14,19 @@ static NSArray *installed(void){ // voice.plist of each download, with its folde
   NSMutableArray *o=[NSMutableArray new]; for(NSString *n in [[NSFileManager.defaultManager contentsOfDirectoryAtPath:vdir() error:nil] sortedArrayUsingSelector:@selector(compare:)]){ NSString *d=[vdir() stringByAppendingPathComponent:n]; NSMutableDictionary *i=[NSMutableDictionary dictionaryWithContentsOfFile:[d stringByAppendingPathComponent:@"voice.plist"]]; if(!i||![n isEqual:i[@"id"]]||neural(i[@"quality"])) continue; i[@"dir"]=d; [o addObject:i]; } return o; }
 // The loader fetches web files itself (with the system's curl). Returns 0 when the whole file is there.
 static long fetch(NSString *url,NSString *to,NSString *body,NSString *ca,long size){
-  register long r10 asm("r10")=(long)(ca?ca.fileSystemRepresentation:NULL),r8 asm("r8")=size; long r; if(!getenv("TAHOE_LOADER")) die(@"downloading works only in the loader");
-  asm volatile("movl $0x20003e8,%%eax; syscall":"=a"(r):"D"(url.UTF8String),"S"(to.fileSystemRepresentation),"d"(body?body.fileSystemRepresentation:NULL),"r"(r10),"r"(r8):"rcx","r11","r9","memory","cc"); return r; }
+  
+#ifdef __arm64__
+#define REG(x)
+#else
+#define REG(x) asm(x)
+#endif
+  register long r10 REG("r10")=(long)(ca?ca.fileSystemRepresentation:NULL),r8 REG("r8")=size; long r; if(!getenv("TAHOE_LOADER")) die(@"downloading works only in the loader");
+#ifdef __arm64__
+  register long x0 asm("x0")=(long)url.UTF8String,x1 asm("x1")=(long)to.fileSystemRepresentation,x2 asm("x2")=(long)(body?body.fileSystemRepresentation:NULL),x3 asm("x3")=r10,x4 asm("x4")=r8,x16 asm("x16")=1000; asm volatile("svc #0x80":"+r"(x0),"+r"(x1):"r"(x2),"r"(x3),"r"(x4),"r"(x16):"x17","memory","cc"); r=x0;
+#else
+  asm volatile("movl $0x20003e8,%%eax; syscall":"=a"(r):"D"(url.UTF8String),"S"(to.fileSystemRepresentation),"d"(body?body.fileSystemRepresentation:NULL),"r"(r10),"r"(r8):"rcx","r11","r9","memory","cc"); 
+#endif
+  return r; }
 static NSString *langOf(NSString *l){ return [l stringByReplacingOccurrencesOfString:@"_" withString:@"-"]; }
 static BOOL fresh(NSString *p){ NSDate *d=[NSFileManager.defaultManager attributesOfItemAtPath:p error:nil].fileModificationDate; return d&&-d.timeIntervalSinceNow<86400; }
 static NSString *cacheFile(NSString *n){ NSString *d=[vdir() stringByAppendingPathComponent:@"catalog"]; [NSFileManager.defaultManager createDirectoryAtPath:d withIntermediateDirectories:YES attributes:nil error:nil]; return [d stringByAppendingPathComponent:n]; }

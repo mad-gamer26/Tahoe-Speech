@@ -9,6 +9,10 @@
 #include <poll.h>
 #include <sys/stat.h>
 #include <sys/uio.h>
+#include <sys/mman.h>
+#if defined(__aarch64__)&&!defined(__APPLE__)
+#include <sys/auxv.h>
+#endif
 #endif
 extern char exepath[]; typedef uint64_t u64; typedef uint32_t u32; typedef uint16_t u16; typedef uint8_t u8;
 #define G(T,a) ((T*)g2h(a))
@@ -36,7 +40,7 @@ static u32 deliver(Port *s,u64 data,u64 opt){ // takes the first message of a po
   u32 r=m->n+ts; s->q=m->next; if(!s->q) s->qt=&s->q; free(m); return r; }
 static void transit(u8 *m){ // what the kernel does to rights and attached memory in a complex message
   if(!(*(u32*)m&0x80000000)) return; u32 n=*(u32*)(m+24); u8 *d=m+28; for(u32 i=0;i<n;i++){ int ty=d[11]; if(ty==0){ int x=d[10]; d[10]=x==19||x==20?17:x==21?18:x; d+=12; }
-    else { u32 sz=*(u32*)(d+12)*(ty==2?4:1); u64 a=*(u64*)d; if(sz&&a){ u64 b=vm_alloc(0,sz+(a&4095),0,3,0,false); if(!b) die("no memory for a message"); b+=a&4095; memcpy(g2h(b),g2h(a),sz); if(d[8]) vm_free(a&~4095ull,sz+(a&4095)); *(u64*)d=b; } d+=16; } } }
+    else { u32 sz=*(u32*)(d+12)*(ty==2?4:1); u64 a=*(u64*)d; if(sz&&a){ u64 b=vm_alloc(0,sz+(a&gpm),0,3,0,false); if(!b) die("no memory for a message"); b+=a&gpm; memcpy(g2h(b),g2h(a),sz); if(d[8]) vm_free(a&~gpm,sz+(a&gpm)); *(u64*)d=b; } d+=16; } } }
 static Port *pready(u32 name){ Port *p=pfind(name); if(!p) return NULL; if(p->type==P_SET){ for(int i=0;i<nports;i++) if(ports[i].type==P_RCV&&ports[i].set==name&&ports[i].q) return &ports[i]; return NULL; } return p->q?p:NULL; }
 static u64 abstime(u64 ns){ return now_ns()+ns; }
 static int64_t sem_wait(Th *t,u32 name,u64 dl){ Port *p=pfind(name); if(!p||p->type!=P_SEM) return 15; if(p->count>0){ p->count--; return 0; } if(dl&&dl<=now_ns()) return 49; block(t,W_SEM,name,dl); return 0; }
@@ -98,6 +102,10 @@ static void sys_getdirentries(Call *c){ int fd=c->a[0]; if(fd<0||fd>=1024) ERR(9
 // ---------- sysctl
 static int sysctl_put(Call *c,u64 oldp,u64 oldl,const void *v,size_t n){ if(oldl){ u64 *l=G(u64,oldl); if(oldp){ if(*l<n) { *l=n; return 12; } memcpy(g2h(oldp),v,n); } *l=n; } return 0; }
 static int sysctl_name(Call *c,const char *n,u64 op,u64 ol){
+  if(arm){ static const struct { const char *n; int sz; u64 v; } A[]={{"hw.pagesize",8,16384},{"hw.pagesize32",4,16384},{"hw.cachelinesize",8,128},{"hw.cputype",4,0x100000c},{"hw.cpusubtype",4,2},{"hw.cpufamily",4,0x1b588bb3},{"hw.optional.arm64",4,1},{"hw.optional.neon",4,1},{"hw.optional.AdvSIMD",4,1},{"hw.optional.armv8_1_atomics",4,1},{"hw.optional.arm.FEAT_LSE",4,1},{"hw.optional.x86_64",4,0},{"hw.optional.sse4_2",4,0},{"hw.optional.supplementalsse3",4,0},{"hw.optional.arm.caps",8,0}};
+    for(unsigned i=0;i<sizeof A/sizeof*A;i++) if(!strcmp(n,A[i].n)){ u64 *l=ol?G(u64,ol):NULL; int sz=A[i].sz; if(op&&l&&*l==8) sz=8; if(op&&l&&*l==4) sz=4; return sysctl_put(c,op,ol,&A[i].v,sz); }
+    if(!strcmp(n,"hw.tbfrequency")){ u32 a,b; arm_timebase(&a,&b); u64 v=1000000000ull*b/a; return sysctl_put(c,op,ol,&v,8); }
+    static const char *B[][2]={{"kern.version","Darwin Kernel Version 25.6.0: root:xnu/RELEASE_ARM64_T8103"},{"kern.osversion","25G450"},{"kern.osproductversion","26.7.5"},{"kern.osproductversioncompat","26.7.5"},{"hw.model","MacBookAir10,1"},{"hw.machine","arm64"},{"hw.target","J313AP"},{"hw.product","MacBookAir10,1"},{"machdep.cpu.brand_string","Apple M1"}}; for(unsigned i=0;i<sizeof B/sizeof*B;i++) if(!strcmp(n,B[i][0])) return sysctl_put(c,op,ol,B[i][1],strlen(B[i][1])+1); }
   static const struct { const char *n; int sz; u64 v; } T[]={ {"hw.ncpu",4,4},{"hw.activecpu",4,4},{"hw.logicalcpu",4,4},{"hw.logicalcpu_max",4,4},{"hw.physicalcpu",4,4},{"hw.physicalcpu_max",4,4},{"hw.memsize",8,8ull<<30},{"hw.pagesize",8,4096},{"hw.pagesize32",4,4096},{"hw.cachelinesize",8,64},{"hw.l1dcachesize",8,32768},{"hw.l1icachesize",8,32768},{"hw.l2cachesize",8,262144},{"hw.l3cachesize",8,8388608},{"hw.cputype",4,7},{"hw.cpusubtype",4,8},{"hw.cpu64bit_capable",4,1},{"hw.packages",4,1},{"hw.cpufamily",4,0x37fc219f},{"hw.nperflevels",4,1},{"hw.tbfrequency",8,1000000000},{"hw.optional.x86_64",4,1},{"hw.optional.sse4_2",4,1},{"hw.optional.supplementalsse3",4,1},{"hw.optional.floatingpoint",4,1},{"hw.optional.avx1_0",4,0},{"hw.optional.avx2_0",4,0},{"hw.optional.fma",4,0},{"hw.optional.f16c",4,0},{"hw.optional.avx512f",4,0},{"kern.osreleasedate",4,0},{"kern.maxfilesperproc",4,10240},{"kern.argmax",4,1048576},{"kern.secure_kernel",4,1},{"kern.hv_vmm_present",4,1},{"kern.osvariant_status",8,0x70010000f388828aull},{"kern.ngroups",4,16},{"kern.wq_max_threads",4,64},{"machdep.cpu.vendor_dummy",4,0},{"vm.shared_region_pivot",8,0},{"kern.maxproc",4,2000},{"sysctl.proc_translated",4,0},{"machdep.cpu.core_count",4,4},{"machdep.cpu.thread_count",4,4},{"kern.apfsprebootuuid_dummy",4,0},{"vm.malloc_ranges",8,0},{"security.mac.lockdown_mode_state",4,0},{"hw.physmem",4,0x7fffffff},{"hw.perflevel0.physicalcpu",4,4},{"hw.perflevel0.logicalcpu",4,4},{"hw.perflevel0.l2cachesize",4,262144},{"hw.perflevel0.cpusperl2",4,1},{"kern.willshutdown",4,0},{"kern.safeboot",4,0} };
   for(unsigned i=0;i<sizeof T/sizeof*T;i++) if(!strcmp(n,T[i].n)){ LOG(2,"sysctl %s\n",n); u64 *l=ol?G(u64,ol):NULL; int sz=T[i].sz; if(op&&l&&*l==8) sz=8; if(op&&l&&*l==4) sz=4; return sysctl_put(c,op,ol,&T[i].v,sz); }
   static const struct { const char *n,*v; } S[]={{"kern.osversion","25G342"},{"kern.osproductversion","26.7.3"},{"kern.osproductversioncompat","26.7.3"},{"kern.osrelease","25.6.0"},{"kern.ostype","Darwin"},{"kern.version","Darwin Kernel Version 25.6.0: root:xnu/RELEASE_X86_64"},{"kern.hostname","tahoe"},{"hw.model","iMac20,1"},{"hw.machine","x86_64"},{"hw.target","Mac-CFF7D910A743CAAF"},{"hw.product","iMac20,1"},{"machdep.cpu.vendor","GenuineIntel"},{"machdep.cpu.brand_string","Intel(R) Core(TM) i5"},{"kern.bootargs",""},{"kern.uuid","00000000-0000-0000-0000-000000000001"},{"kern.bootsessionuuid","00000000-0000-0000-0000-000000000002"},{"kern.osreleasetype","User"}};
@@ -132,7 +140,7 @@ static u64 tsd_start,wq_start; static int pthsize,tsdoff; static int wq_requests
 #define FT_READ (-1)
 #define FT_WORKLOOP (-17)
 static void timer_set(Kn *n){ u32 f=n->k.fflags; u64 v=n->k.data<0?0:n->k.data; u64 mul=(f&1)?1000000000ull:(f&2)?1000:(f&4)?1:(f&0x100)?1:1000000; v*=mul;
-  if(f&8){ if(f&0x100) n->fire=v; else { struct timespec t; clock_gettime(CLOCK_REALTIME,&t); int64_t d=(int64_t)v-(t.tv_sec*1000000000ll+t.tv_nsec); n->fire=now_ns()+(d>0?d:0); } n->interval=0; } else { n->fire=now_ns()+v; n->interval=(n->k.flags&EV_ONESHOT)?0:v; } if(!n->fire) n->fire=1; n->active=false; n->count=0; }
+  if(f&8){ if(f&0x100) n->fire=arm_ns(v); else { struct timespec t; clock_gettime(CLOCK_REALTIME,&t); int64_t d=(int64_t)v-(t.tv_sec*1000000000ll+t.tv_nsec); n->fire=now_ns()+(d>0?d:0); } n->interval=0; } else { if(f&0x100) v=arm_ns(v); n->fire=now_ns()+v; n->interval=(n->k.flags&EV_ONESHOT)?0:v; } if(!n->fire) n->fire=1; n->active=false; n->count=0; }
 static bool port_ready(u32 name){ Port *p=pfind(name); if(!p) return false; if(p->type==P_SET){ for(int i=0;i<nports;i++) if(ports[i].type==P_RCV&&ports[i].set==name&&ports[i].q) return true; return false; } return p->q!=NULL; }
 static bool kn_ready(Kn *n){ if(!n->enabled) return false; if(n->k.filter==FT_TIMER){ if(n->fire&&now_ns()>=n->fire){ n->count++; if(n->interval){ while(n->fire+n->interval<=now_ns()){ n->fire+=n->interval; n->count++; } n->fire+=n->interval; } else n->fire=0; n->active=true; } } if(n->k.filter==FT_MACHPORT) return port_ready(n->k.ident); return n->active; }
 static int kq_change(Kq *q,Kev *k,Th *t){ // returns an error number
@@ -167,13 +175,13 @@ static u64 qos_flags(int qos){ return qos>0?(1ull<<(qos-1))<<8:0; }
 static Th *wq_thread(void){ // make or reuse a pool thread, parked
   for(int i=0;i<nths;i++) if(ths[i].isw&&ths[i].state==BLOCK&&ths[i].wk==W_PARK) return &ths[i];
   int n=0; for(int i=0;i<nths;i++) if(ths[i].isw&&ths[i].state!=DEAD) n++; if(n>=64) return NULL;
-  Th *t=thread_new(); t->isw=true; u64 sz=4096+WQ_STACK+PG(pthsize); u64 a=vm_alloc(0,sz,4095,3,30,false); if(!a) die("no room for a thread"); t->wstack=a; t->self=a+4096+WQ_STACK; t->state=BLOCK; t->wk=W_PARK; t->deadline=0; return t; }
+  Th *t=thread_new(); t->isw=true; u64 gp=gpm+1,sz=gp+WQ_STACK+PG(pthsize); u64 a=vm_alloc(0,sz,gpm,3,30,false); if(!a) die("no room for a thread"); t->wstack=a; t->self=a+gp+WQ_STACK; t->state=BLOCK; t->wk=W_PARK; t->deadline=0; return t; }
 static void wq_launch(Th *t,u64 qos,bool over,Kev *ev,int nev,u64 id,bool wl){
   bool fresh=!t->started; u64 sp=t->self&~63ull,kl=0,flags=qos|0x4000|0x00200000|(over?0x00010000:0); // priority is a service class, thread base already set
   if(ev){ sp-=sizeof(Kev)*16; memcpy(g2h(sp),ev,sizeof(Kev)*nev); kl=sp; sp-=8; *G(u64,sp)=id; flags|=0x00080000; if(wl) flags|=0x00400000; }
   sp=(sp-16384)&~63ull; // the kernel leaves room for returned event data
   if(!fresh) flags|=0x00020000;
-  t->gs=t->self+tsdoff; u64 r[8]={wq_start,sp,t->self,t->port,t->wstack+4096,kl,flags,(u64)nev};
+  t->gs=t->self+tsdoff; u64 r[8]={wq_start,sp,t->self,t->port,t->wstack+gpm+1,kl,flags,(u64)nev};
   memcpy(t->start,r,sizeof r); t->started=false; t->state=RUN; t->pending=false; LOG(2,"wq thread %d flags %llx nev %d\n",t->tid,(unsigned long long)flags,nev); }
 static void mk_timers(u64 now){ for(int i=0;i<nports;i++){ Port *p=&ports[i]; if(p->type!=P_RCV||!p->fire||now<p->fire) continue; p->fire=0; if(p->q) continue; // the timer's message
     Msg *m=calloc(1,sizeof*m+48); m->n=48; u32 *h=(u32*)m->d; h[0]=0x1300; h[1]=48; h[3]=p->name; *p->qt=m; p->qt=&m->next; } }
@@ -224,8 +232,8 @@ u32 mig_reply(Th *t,Hdr *h,uint8_t *o){ // fills a reply after its header; retur
   uint8_t *b=(uint8_t*)h; memset(o,0,64); o[24]=0; o[25]=0; o[26]=0; o[27]=0; o[28]=1; // NDR
   LOG(2,"mig id %d port %x\n",h->id,h->remote);
   switch(h->id){
-    case 200: { u32 f=*(u32*)(b+32); LOG(2," host_info %u\n",f); u32 cnt=0,*d=(u32*)(o+40); if(f==1){ cnt=12; memset(d,0,48); d[0]=4;d[1]=4;d[2]=0x7fffffff;d[3]=7;d[4]=8;d[5]=0;d[6]=4;d[7]=4;d[8]=4;d[9]=4; *(u64*)&d[10]=8ull<<30; } else if(f==5){ cnt=8; memset(d,0,32); d[0]=0; } *(u32*)(o+36)=cnt; *(u32*)(o+32)=cnt?0:4; return cnt?40+cnt*4:36; }
-    case 202: *(u32*)(o+36)=4096; simple(o,0); return 40; // page size
+    case 200: { u32 f=*(u32*)(b+32); LOG(2," host_info %u\n",f); u32 cnt=0,*d=(u32*)(o+40); if(f==1){ cnt=12; memset(d,0,48); d[0]=4;d[1]=4;d[2]=0x7fffffff;d[3]=arm?0x100000c:7;d[4]=arm?2:8;d[5]=0;d[6]=4;d[7]=4;d[8]=4;d[9]=4; *(u64*)&d[10]=8ull<<30; } else if(f==5){ cnt=8; memset(d,0,32); d[0]=0; } *(u32*)(o+36)=cnt; *(u32*)(o+32)=cnt?0:4; return cnt?40+cnt*4:36; }
+    case 202: *(u32*)(o+36)=gpm+1; simple(o,0); return 40; // page size
     case 206: case 412: case 3409: case 3418: case 3616+20000: { u32 name=0; if(h->id==3418) { Port *p=pnew(P_SEM); p->count=*(int*)(b+36); name=p->name; } else if(h->id==3409){ int w=*(int*)(b+32); name=w==4?bootport:w==1?TASKPORT:0; LOG(2," special port %d\n",w); } else name=pnew(P_OTHER)->name; h->bits=0; *(u32*)(o+24)=1; *(u32*)(o+28)=name; *(u32*)(o+32)=0; *(u32*)(o+36)=17u<<16; return 40|0x80000000; }
     case 3405: { u32 f=*(u32*)(b+32),want=*(u32*)(b+36),*d=(u32*)(o+40),cnt=0; LOG(2," task_info %u count %u\n",f,want); memset(d,0,400);
       if(f==17){ cnt=5; } else if(f==20||f==18){ cnt=12; *(u64*)&d[1]=100<<20; *(u64*)&d[3]=50<<20; } else if(f==22){ cnt=want>87?87:want; *(u64*)&d[0]=1ull<<32; d[2]=100; d[3]=4096; } else if(f==15){ cnt=8; d[0]=~0u; d[5]=4242; d[7]=1; } else if(f==13){ cnt=2; } else if(f==1){ cnt=want>8?8:want; } else if(f==5){ cnt=want>10?10:want; }
@@ -234,7 +242,7 @@ u32 mig_reply(Th *t,Hdr *h,uint8_t *o){ // fills a reply after its header; retur
     case 3404: { *(u32*)(o+24)=1; *(u64*)(o+28)=0; *(u32*)(o+36)=0; *(u32*)(o+40)=17u<<16|2u<<24; *(u32*)(o+44)=0; *(u32*)(o+48)=0; return 52|0x80000000; }
     case 3612: { u32 f=*(u32*)(b+32),*d=(u32*)(o+40),cnt=0; memset(d,0,200); if(f==4){ cnt=6; *(u64*)d=t->tid; *(u64*)(d+2)=t->gs; } else if(f==3) cnt=10; else if(f==5) cnt=28; *(u32*)(o+36)=cnt; *(u32*)(o+32)=cnt?0:4; return cnt?40+cnt*4:36; }
     case 3408: case 3410: case 3617: case 3618: case 3635: case 3403+100000: return simple(o,0);
-    case 4800: case 3801: { u64 a=*(u64*)(b+32),n=*(u64*)(b+40); u32 fl=*(u32*)(b+48); if(!(fl&1)){ if(fl&0x4000) vm_free(a,n); a=vm_alloc(a&~4095ull,n,0,3,fl>>24,true); } else a=vm_alloc(0,n,0,3,fl>>24,false); simple(o,a?0:3); *(u64*)(o+36)=a; return 44; }
+    case 4800: case 3801: { u64 a=*(u64*)(b+32),n=*(u64*)(b+40); u32 fl=*(u32*)(b+48); if(!(fl&1)){ if(fl&0x4000) vm_free(a,n); a=vm_alloc(a&~gpm,n,0,3,fl>>24,true); } else a=vm_alloc(0,n,0,3,fl>>24,false); simple(o,a?0:3); *(u64*)(o+36)=a; return 44; }
     case 3228: { Port *p=pfind(*(u32*)(b+32)); simple(o,p?0:15); *(u64*)(o+36)=p?p->ctx:0; return 44; }
     case 4801: vm_free(*(u64*)(b+32),*(u64*)(b+40)); return simple(o,0);
     case 4802: vm_prot(*(u64*)(b+32),*(u64*)(b+40),*(int*)(b+52)); return simple(o,0);
@@ -242,7 +250,7 @@ u32 mig_reply(Th *t,Hdr *h,uint8_t *o){ // fills a reply after its header; retur
     case 4811: { // mach_vm_map with an object port descriptor
       u64 a=*(u64*)(b+48),n=*(u64*)(b+56),mask=*(u64*)(b+64); u32 fl=*(u32*)(b+72); u32 obj=*(u32*)(b+28); LOG(2," vm_map obj %x size %llx mask %llx flags %x\n",obj,(unsigned long long)n,(unsigned long long)mask,fl); if(!(fl&1)){ if(fl&0x4000) vm_free(a,n); a=vm_alloc(a,n,0,3,fl>>24,true);} else a=vm_alloc(0,n,mask,3,fl>>24,false); simple(o,a?0:3); *(u64*)(o+36)=a; return 44; }
     case 4813: { // mach_vm_remap: copy the pages
-      u32 task=*(u32*)(b+28); (void)task; u64 ta=*(u64*)(b+48),n=*(u64*)(b+56),mask=*(u64*)(b+64); u32 fl=*(u32*)(b+72); u64 sa=*(u64*)(b+76); LOG(2," remap %llx+%llx from %llx fl %x\n",(unsigned long long)ta,(unsigned long long)n,(unsigned long long)sa,fl); if(!(fl&1)){ if(fl&0x4000) vm_free(ta,n); ta=vm_alloc(ta,n,0,3,0,true);} else ta=vm_alloc(0,n,mask,3,0,false); if(ta) memcpy(g2h(ta),g2h(sa),n); simple(o,ta?0:3); *(u64*)(o+36)=ta; *(u32*)(o+44)=5; *(u32*)(o+48)=5; return 52; }
+      u32 task=*(u32*)(b+28); (void)task; u64 ta=*(u64*)(b+48),n=*(u64*)(b+56),mask=*(u64*)(b+64); u32 fl=*(u32*)(b+72); u64 sa=*(u64*)(b+76); LOG(2," remap %llx+%llx from %llx fl %x\n",(unsigned long long)ta,(unsigned long long)n,(unsigned long long)sa,fl); if(!(fl&1)){ if(fl&0x4000) vm_free(ta,n); ta=vm_alloc(ta,n,0,3,0,true);} else ta=vm_alloc(0,n,mask,3,0,false); if(ta) { memcpy(g2h(ta),g2h(sa),n); int pr=0,tg; u64 ra=sa,rn; if(arm&&vm_region(&ra,&rn,&pr,&tg)&&ra<=sa&&(pr&4)) arm_code(ta,n); } simple(o,ta?0:3); *(u64*)(o+36)=ta; *(u32*)(o+44)=5; *(u32*)(o+48)=5; return 52; }
     case 4815: { u64 a=*(u64*)(b+32); u64 n; int pr,tag; if(!vm_region(&a,&n,&pr,&tag)) return simple(o,1); simple(o,0); *(u64*)(o+36)=a; *(u64*)(o+44)=n; *(u32*)(o+52)=0; *(u32*)(o+56)=19; u32 *d=(u32*)(o+60); memset(d,0,76); d[0]=pr; d[1]=7; d[6]=tag; return 60+76; }
     case 4816: { u64 a=*(u64*)(b+32); u64 n; int pr,tag; if(!vm_region(&a,&n,&pr,&tag)) return simple(o,1); *(u32*)(o+24)=1; *(u32*)(o+28)=0; *(u32*)(o+32)=0; *(u32*)(o+36)=17u<<16; o[44]=1; *(u64*)(o+48)=a; *(u64*)(o+56)=n; *(u32*)(o+64)=9; u32 *d=(u32*)(o+68); memset(d,0,36); d[0]=pr; d[1]=7; return 104|0x80000000; }
   }
@@ -265,6 +273,7 @@ static int64_t do_msg(Th *t,Call *c,u64 data,u64 rdata,u64 opt,Hdr *hs,u32 ssize
   if(opt&2) return msg_recv(t,c,rdata,opt,rcv,rsize,dl); return 0; }
 static void mach_trap(Th *t,Call *c){ u64 *a=c->a; int64_t r=0; if(c->nr!=47&&c->nr!=10&&c->nr!=12) LOG(3,"[%d] trap %d(%llx,%llx,%llx,%llx,%llx)\n",t->tid,c->nr,(unsigned long long)a[0],(unsigned long long)a[1],(unsigned long long)a[2],(unsigned long long)a[3],(unsigned long long)a[4]);
   switch(c->nr){
+    case 3: case 4: r=arm_ticks(); break; // ARM only: the time
     case 10: { u64 *p=G(u64,a[1]); u64 v; LOG(3,"vm_allocate %llx flags %llx\n",(unsigned long long)a[2],(unsigned long long)a[3]); if(a[3]&1) v=vm_alloc(0,a[2],0,3,a[3]>>24&0xff,false); else { if(a[3]&0x4000) vm_free(*p,a[2]); v=vm_alloc(*p,a[2],0,3,a[3]>>24&0xff,true); } if(v) *p=v; r=v?0:3; break; }
     case 12: vm_free(a[1],a[2]); break;
     case 14: vm_prot(a[1],a[2],a[4]); break;
@@ -287,12 +296,12 @@ static void mach_trap(Th *t,Call *c){ u64 *a=c->a; int64_t r=0; if(c->nr!=47&&c-
       r=do_msg(t,c,sd,rd,a[1],&h,ss,(u32)(a[5]>>32),rs,a[7]); break; }
     case 50: if(!t->rport) t->rport=pnew(P_RCV)->name; r=t->rport; break; case 51: break;
     case 59: case 60: case 61: if(c->nr==61||c->nr==59||c->nr==60){ if(!c->retry&&nths>1){ u64 ms=c->nr==61?a[2]:0; u64 o=a[1]; block(t,W_SLEEP,0,now_ns()+((c->nr==61&&(o==2||o==1))?ms*1000000ull:1)); wdirty=true; } } break;
-    case 89: G(u32,a[0])[0]=1; G(u32,a[0])[1]=1; break;
-    case 90: { u64 d=a[0]; if(d>now_ns()) block(t,W_SLEEP,0,d); break; }
+    case 89: arm_timebase(G(u32,a[0]),G(u32,a[0])+1); break;
+    case 90: { u64 d=arm_ns(a[0]); if(d>now_ns()) block(t,W_SLEEP,0,d); break; }
     case 91: r=pnew(P_RCV)->name; break; // timers that send a message when due
     case 92: port_close(a[0]); break;
-    case 93: case 95: { Port *p=pfind(a[0]); u64 w=c->nr==93?a[1]:a[2]; if(!p) r=15; else p->fire=w?w:1; wdirty=true; break; }
-    case 94: { Port *p=pfind(a[0]); if(!p) r=15; else { if(a[1]) *G(u64,a[1])=p->fire; p->fire=0; } break; }
+    case 93: case 95: { Port *p=pfind(a[0]); u64 w=arm_ns(c->nr==93?a[1]:a[2]); if(!p) r=15; else p->fire=w?w:1; wdirty=true; break; }
+    case 94: { Port *p=pfind(a[0]); if(!p) r=15; else { if(a[1]) *G(u64,a[1])=arm_tk(p->fire); p->fire=0; } break; }
     default: LOG(1,"mach trap %d UNKNOWN\n",c->nr); r=4; }
   LOG(4,"   = %llx\n",(long long)r); c->ret=r; }
 // ---------- pthread kernel support
@@ -324,9 +333,9 @@ static void unix_call(Th *t,Call *c){ u64 *a=c->a; char pb[1500],qb[1500]; struc
     case 54: ERR(25);
     case 58: { char l[1024]; ssize_t n=readlink(real(G(char,a[0]),pb),l,sizeof l); if(n<0) ERR(derr(errno)); if((u64)n>a[2]) n=a[2]; memcpy(g2h(a[1]),l,n); RET(n); }
     case 36: shared_flush(0,~0ull>>1,false); RET(0); // sync: files written through memory otherwise reach the disk when they are closed
-    case 65: shared_flush(a[0],a[1],false); RET(0); case 73: shared_flush(a[0],a[1],true); vm_free(a[0],a[1]); RET(0); case 74: vm_prot(a[0],a[1],a[2]); RET(0); case 75: if(a[2]==5||a[2]==7) {} RET(0); case 78: { u64 n=PG(a[1])/4096; memset(g2h(a[2]),1,n); RET(0); } case 203: case 204: RET(0);
+    case 65: shared_flush(a[0],a[1],false); RET(0); case 73: shared_flush(a[0],a[1],true); vm_free(a[0],a[1]); RET(0); case 74: vm_prot(a[0],a[1],a[2]); RET(0); case 75: if(arm&&(a[2]==11||a[2]==6)&&g2h(a[0])) vm_zero(a[0],PG(a[1])); RET(0); /* "clear these pages"; the other kinds are only advice */ case 78: { u64 n=PG(a[1])/(gpm+1); memset(g2h(a[2]),1,n); RET(0); } case 203: case 204: RET(0);
     case 92: case 406: switch(a[1]){ case 1: case 2: RET(a[1]==1); case 3: RET(0); case 50: { char *o=G(char,a[2]); const char *f=a[0]<1024?fdpath[a[0]]:"",*k="/CoreServices.framework/Frameworks/",*q=strstr(f,k); /* a link on the Mac; without the true path Apple's audio code takes us for an ancient app */ if(q) snprintf(o,1024,"%.*s/CoreServices.framework/Versions/A/Frameworks/%s",(int)(q-f),f,q+strlen(k)); else snprintf(o,1024,"%s",f); RET(0); } case 48: case 44: case 45: case 73: case 59: case 61: case 62: case 103: RET(0); case 97: *G(u64,a[2])=1ull<<40; RET(0); /* the signature covers everything up to here */ case 67: case 0: HRET(samepath(a[0],dup(a[0]))); default: LOG(2,"fcntl %d\n",(int)a[1]); RET(0); }
-    case 116: { struct timeval tv; gettimeofday(&tv,NULL); if(a[0]){ G(u64,a[0])[0]=tv.tv_sec; G(u32,a[0])[2]=tv.tv_usec; } if(a[2]) *G(u64,a[2])=now_ns(); RET(0); }
+    case 116: { struct timeval tv; gettimeofday(&tv,NULL); if(a[0]){ G(u64,a[0])[0]=tv.tv_sec; G(u32,a[0])[2]=tv.tv_usec; } if(a[2]) *G(u64,a[2])=arm_tk(now_ns()); RET(0); }
     case 117: { memset(g2h(a[1]),0,144); G(u64,a[1])[0]=now_ns()/1000000000; RET(0); }
     case 120: case 411: { struct iovec v[64]; u64 *g=G(u64,a[1]); int n=a[2]>64?64:a[2]; for(int i=0;i<n;i++) v[i]=(struct iovec){g2h(g[i*2]),g[i*2+1]}; HRET(readv(a[0],v,n)); }
     case 121: case 412: { struct iovec v[64]; u64 *g=G(u64,a[1]); int n=a[2]>64?64:a[2]; for(int i=0;i<n;i++) v[i]=(struct iovec){g2h(g[i*2]),g[i*2+1]}; HRET(writev(a[0],v,n)); }
@@ -362,7 +371,7 @@ static void unix_call(Th *t,Call *c){ u64 *a=c->a; char pb[1500],qb[1500]; struc
       return; }
     case 381: LOG(2,"mac_syscall %s %d\n",G(char,a[0]),(int)a[1]); if(!strcmp(G(char,a[0]),"AMFI")&&a[1]==0x5a){ u64 *p=G(u64,a[2]); if(p&&p[1]) *G(u64,p[1])=0x7f; RET(0);} ERR(78);
     case 483: case 484: { if(c->nr==483) RET(0); RET(0); }
-    case 427: { u64 o=a[3]; const char *p=o==0x1234?exepath:o==0x1235?"/usr/lib/dyld":o==0x1236?"/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64h":NULL; LOG(2,"fsgetpath %llx\n",(unsigned long long)o); if(!p) ERR(2); snprintf(G(char,a[0]),a[1],"%s",p); RET(strlen(p)+1); }
+    case 427: { u64 o=a[3]; const char *p=o==0x1234?exepath:o==0x1235?"/usr/lib/dyld":o==0x1236?"/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64h":NULL; if(arm&&p&&o==0x1236) p="/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e"; LOG(2,"fsgetpath %llx\n",(unsigned long long)o); if(!p) ERR(2); snprintf(G(char,a[0]),a[1],"%s",p); RET(strlen(p)+1); }
     case 500: { int fd=open("/dev/urandom",O_RDONLY); read(fd,g2h(a[0]),a[1]); close(fd); RET(0); }
     case 515: case 544: { u32 op=a[0]; u64 ad=a[1],val=a[2]; u32 k=op&0xff; bool w64=k==5||k==6; u64 cv=w64?*G(u64,ad):*G(u32,ad); if(!w64) val=(u32)val; if(cv!=val) RET(0); u64 to=c->nr==544?a[3]:(u64)(u32)a[3]*1000; block(t,W_ULOCK,ad,to?now_ns()+to:0); return; }
     case 516: { u32 op=a[0]; int n=wake_key(W_ULOCK,a[1],op&0x100?1000:1,0); if(n) wdirty=true; else if(op&0x1000000) RET(-2); else ERR(2); RET(0); }
@@ -387,7 +396,14 @@ static void unix_call(Th *t,Call *c){ u64 *a=c->a; char pb[1500],qb[1500]; struc
   }
   LOG(1,"syscall %d UNKNOWN (%llx %llx %llx)\n",c->nr,(unsigned long long)a[0],(unsigned long long)a[1],(unsigned long long)a[2]); ERR(78); }
 
-void kern_init(void){ uint8_t *cp=NULL; if(native) cp=(uint8_t*)COMMPAGE; else { posix_memalign((void**)&cp,16384,32768); memset(cp,0,32768); } add_map(COMMPAGE-0x4000*0,0x4000,cp,1);
+static void arm_page(void){ // the area every Mac program can read facts about the computer from. A Mac has one already.
+#if defined(__aarch64__)&&!defined(__APPLE__)
+  uint8_t *b=mmap((void*)0xFFFFF0000ull,0x10000,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANON,-1,0),*q=b+0x4000,*p=b+0xC000; if((u64)b!=0xFFFFF0000ull) die("cannot place the system area");
+  unsigned long hw=getauxval(AT_HWCAP); u64 cap=0x02047fc8ull|(hw>>3&1&hw>>4&hw>>6?1ull<<24:0)|(hw>>7&1?1ull<<26:0); // only what every such processor has: atomics, encryption and checksums if present
+  strcpy((char*)p,"commpage 64-bit"); *(u64*)(p+0x10)=cap; *(u32*)(p+0x20)=(u32)cap; *(u16*)(p+0x1e)=3; q[0x24]=q[0x25]=q[0x37]=p[0x24]=p[0x25]=p[0x37]=14; *(u16*)(p+0x26)=128; p[0x2f]=1; p[0x34]=p[0x35]=p[0x36]=4; *(u64*)(p+0x38)=8ull<<30; p[0x90]=1; *(u32*)(p+0x80)=0x1b588bb3; mprotect(b,0x10000,PROT_READ);
+#endif
+}
+void kern_init(void){ if(arm){ arm_page(); return; } uint8_t *cp=NULL; if(native) cp=(uint8_t*)COMMPAGE; else { posix_memalign((void**)&cp,16384,32768); memset(cp,0,32768); } add_map(COMMPAGE-0x4000*0,0x4000,cp,1);
   static const uint8_t real[0x50]={99,111,109,109,112,97,103,101,32,54,52,45,98,105,116,0,175,31,4,255,12,0,0,0,0,0,0,0,0,0,14,0,175,31,4,255,0,0,64,0,0,0,0,0,26,10,0,0,0,0,0,0,4,4,4,1,0,0,0,0,2,0,0,0,159,33,252,55,0,0,0,0,1,0,0,0,1,12,12,0}; // copied from the VM (AVX2 and FMA present)
   memcpy(cp,real,sizeof real);
   *(u64*)(cp+0x50)=0; *(u32*)(cp+0x58)=0xffffffff; *(u32*)(cp+0x5c)=0; *(u64*)(cp+0x60)=0; *(u32*)(cp+0x68)=1; *(u32*)(cp+0x6c)=0; if(native) ncpu_clock(cp); }

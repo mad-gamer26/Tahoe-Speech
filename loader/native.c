@@ -156,6 +156,6 @@ void ncpu_scan(uint64_t a,uint64_t n){ // code that was loaded from a file of it
     else if(p[i]==0x0f&&p[i+1]==5&&i>=5){ if(p[i-3]==0x49&&p[i-2]==0x89&&p[i-1]==0xca){ patch(a+i-3,1,0,5); c++; } else if((p[i-5]==0xb8||p[i-5]==0x0d)&&p[i-1]<4&&p[i-1]){ patch(a+i-5,2,0,7); c++; } } }
   lib=isle; if(verbose) fprintf(stderr,"redirected %d places in code at %llx\n",c,(unsigned long long)a);
 }
-#else
+#elif !defined(__aarch64__)
 bool ncpu_touch(uint64_t a){ return false; } void ncpu_state(Tape *t){} bool ncpu_probe(const char *s){ return false; } const uint64_t *mathspages; int nmaths; void ncpu_setup(const char *f){} void ncpu_scan(uint64_t a,uint64_t n){} void ncpu_run(void){} NCtx *ncpu_ctx(void){ return NULL; } void ncpu_gs(uint64_t g,bool s){} uint64_t ncpu_now(void){ return 0; } void ncpu_clock(uint8_t *p){}
 #endif

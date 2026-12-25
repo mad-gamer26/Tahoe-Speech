@@ -146,7 +146,11 @@ static void setopt(NSString *x){ for(NSString *k in [x componentsSeparatedByStri
 // The line "stop" ends the current text and has no answer of its own.
 // Each answer is one line: "ok RATE SAMPLES" (followed by that many 32-bit float samples when OUTPUT is -) or "error REASON".
 // "keep NAME" asks the loader for a picture of this moment. Started from it ("serve NAME"), the program comes back out of this same call with 1.
+#ifdef __arm64__
+static long keepPicture(const char *p){ register long x0 asm("x0")=(long)p,x1 asm("x1")=0,x16 asm("x16")=1001; asm volatile("svc #0x80":"+r"(x0),"+r"(x1):"r"(x16):"x17","memory","cc"); return x0; }
+#else
 static long keepPicture(const char *p){ long r; register long a10 __asm__("r10")=0; (void)a10; __asm__ volatile("movl $0x20003e9,%%eax; syscall":"=a"(r):"D"(p),"S"(0L),"d"(0L):"rcx","r11","memory","cc"); return r; }
+#endif
 static void serve(void){ serving=YES; setvbuf(stdin,NULL,_IONBF,0); held=[NSMutableData new]; kept=[NSMutableDictionary new]; char *b=NULL; size_t z=0; printf("ready\n"); fflush(stdout);
   while(fflush(stdout),keepSiri(),getline(&b,&z,stdin)>0) @autoreleasepool{ b[strcspn(b,"\r\n")]=0; NSMutableArray *a=[NSMutableArray new]; for(char *q=b;q;){ char *e=a.count<3?strchr(q,9):NULL; if(e) *e++=0; [a addObject:@(q)?:@""]; q=e; } if([a[0] isEqual:@"quit"]) break; if([a[0] isEqual:@"stop"]) continue; if([a[0] isEqual:@"keep"]){ long r=getenv("TAHOE_LOADER")&&a.count>1?keepPicture([@"/voices/ready/" stringByAppendingString:a[1]].UTF8String):-1; printf(r==1?"ready warm\n":r==0?"kept\n":"not kept\n"); fflush(stdout); continue; } streaming=NO;
     @try{ if(a.count<4) die(@"need voice, options, output and text"); [opt removeAllObjects]; setopt(a[1]); streaming=[a[2] isEqual:@"+"]; stopped=told=NO; held.length=0; sent=0; byname(a[0],a[3]); if(streaming){ printf(stopped?"stopped\n":"ok %.0f %lu\n",srate,(unsigned long)sent); fflush(stdout); continue; } if(opt[@"info"]) { if(!told) puts("info "); fflush(stdout); continue; } BOOL raw=[a[2] isEqual:@"-"]; if(!raw) wav(hostpath(a[2])); printf("ok %.0f %lu\n",srate,(unsigned long)pcm.length/4); if(raw) fwrite(pcm.bytes,1,pcm.length,stdout); }
