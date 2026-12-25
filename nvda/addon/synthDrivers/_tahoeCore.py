@@ -154,7 +154,7 @@ class Import:
 		with zipfile.ZipFile(path) as z:
 			files = []
 			for i in z.infolist():
-				m = re.match(r"(?:.*?/)?((?:System|usr)/.+)", i.filename)  # with or without a folder around them
+				m = re.match(r"(?:[^/]+/)?((?:System|usr)/.+)", i.filename)  # with or without a folder around them
 				if m and not i.is_dir() and not i.filename.startswith("__MACOSX"):
 					names = m[1].split("/")
 					if ".." in names or any(x in m[1] for x in "\\:"):
