@@ -762,13 +762,14 @@ build 1e80d51a2f613b51bb15f0bac30e8cab
 .02.dylddata 3559 6
 .02.dylddata 3567 4
 .03.dyldreadonly 0 29
-.03.dyldreadonly 34 5
+.03.dyldreadonly 34 8
 .03.dyldreadonly 43 7
 .03.dyldreadonly 54 3
+.03.dyldreadonly 58 3
 .03.dyldreadonly 62 4
-.03.dyldreadonly 69 14
-.03.dyldreadonly 84 5
+.03.dyldreadonly 69 20
 .03.dyldreadonly 103 3
+.03.dyldreadonly 332 6
 .03.dyldreadonly 663 1271
 .04.dyldlinkedit 0 1
 .04.dyldlinkedit 62 6
