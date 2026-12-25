@@ -120,7 +120,7 @@ final class Core {
     static synchronized void changed() { found = null; generation++; }
     static String voiceName(String n) { // Samantha.enhanced: Samantha (Enhanced)
         int d = n.indexOf('.'); String b = d < 0 ? n : n.substring(0, d), q = d < 0 ? "" : n.substring(d + 1); b = (b.substring(0, 1).toUpperCase(Locale.ROOT) + b.substring(1)).replaceAll("(?<=[a-z])(?=[A-Z])", " ");
-        switch (q) { case "": return b; case "gryphon": q = "Standard, slow to start"; break; case "gryphonHigh": q = "Standard High, slow to start"; break; default: q = q.substring(0, 1).toUpperCase(Locale.ROOT) + q.substring(1); }
+        switch (q) { case "": return b; case "gryphon": q = "Standard"; break; case "gryphonHigh": q = "Standard High"; break; default: q = q.substring(0, 1).toUpperCase(Locale.ROOT) + q.substring(1); }
         return b + " (" + q + ")"; }
     static Locale locale(String l) { return Locale.forLanguageTag(l); }
     static String languageName(String l) { return locale(l).getDisplayName(); }
